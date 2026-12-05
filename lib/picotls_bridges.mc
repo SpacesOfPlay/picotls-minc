@@ -597,11 +597,6 @@ when os(windows) {
         i32 BCryptGenRandom(void* hAlgorithm, u8* pbBuffer, u32 cbBuffer, u32 dwFlags);
     }
 }
-when os(linux) {
-    extern "libc.so.6" {
-        i64 getrandom(u8* buf, u64 buflen, u32 flags);
-    }
-}
 
 void mc_csprng_bytes(void* buf, u64 len) {
     u8* p = cast(u8*, buf);
@@ -616,7 +611,8 @@ void mc_csprng_bytes(void* buf, u64 len) {
     }
     when os(linux) {
         while remaining > cast(u64, 0) {
-            i64 n = getrandom(p, remaining, cast(u32, 0));
+            i64 n = sys_getrandom(cast(void*, p), cast(i64, remaining), 0);
+            if n == -4 { continue; }   // EINTR
             if n <= cast(i64, 0) { return; }
             p = p + cast(u64, n);
             remaining = remaining - cast(u64, n);

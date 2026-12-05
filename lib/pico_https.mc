@@ -7,7 +7,22 @@ when os(windows) {
     extern "msvcrt.dll" { u8* getenv(u8* name); }
 }
 when os(linux) {
-    extern "libc.so.6" { u8* getenv(u8* name); }
+    // The value in the environment the program started with, unless one
+    // was set, or null.
+    u8* getenv(u8* name) {
+        u8** e = sys_envp();
+        if e == null && sys_argv() != null { e = sys_argv() + get_argc() + 1; }
+        if e == null || name == null { return null; }
+        i32 n = 0;
+        while name[n] != 0 { n++; }
+        for i32 i = 0; e[i] != null; i++ {
+            u8* v = e[i];
+            i32 k = 0;
+            while k < n && v[k] == name[k] { k++; }
+            if k == n && v[n] == '=' { return v + n + 1; }
+        }
+        return null;
+    }
 }
 when os(macos) || os(ios) {
     extern "libSystem.B.dylib" { u8* getenv(u8* name); }
